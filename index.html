@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뉴스 헤드라인 판별 게임</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #eef2ff, #f8fafc);
+    }
+
+    .game-container {
+      width: 90%;
+      max-width: 430px;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-size: 24px;
+      color: #111827;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 24px;
+      min-height: 360px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.3s, transform 0.3s;
+    }
+
+    .card.correct {
+      background-color: #dcfce7;
+      transform: translateX(14px) rotate(1deg);
+    }
+
+    .card.wrong {
+      background-color: #fee2e2;
+      transform: translateX(-14px) rotate(-1deg);
+    }
+
+    .card img {
+      width: 100%;
+      max-height: 190px;
+      object-fit: cover;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .headline {
+      font-size: 21px;
+      font-weight: bold;
+      line-height: 1.55;
+      color: #1f2937;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    button {
+      flex: 1;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.04);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .real-btn {
+      background-color: #2563eb;
+      color: white;
+    }
+
+    .fake-btn {
+      background-color: #ef4444;
+      color: white;
+    }
+
+    .reason {
+      margin-top: 18px;
+      min-height: 52px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #374151;
+    }
+
+    .next-btn {
+      display: none;
+      width: 100%;
+      margin-top: 16px;
+      background-color: #111827;
+      color: white;
+    }
+
+    .score {
+      margin-top: 22px;
+      font-size: 25px;
+      font-weight: bold;
+      line-height: 1.5;
+      color: #111827;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="game-container">
+    <h1>뉴스 헤드라인 판별 게임</h1>
+
+    <div id="card" class="card">
+      <div id="imageArea"></div>
+      <div id="headline" class="headline"></div>
+    </div>
+
+    <div class="buttons">
+      <button id="realBtn" class="real-btn">진짜</button>
+      <button id="fakeBtn" class="fake-btn">가짜</button>
+    </div>
+
+    <div id="reason" class="reason"></div>
+    <button id="nextBtn" class="next-btn">다음</button>
+    <div id="score" class="score"></div>
+  </div>
+
+  <script>
+    const newsData = [
+      {
+        "headline": "고우림 김연아, 기쁜소식... \"새 가족 생겨\"",
+        "isFake": true,
+        "reason": "고우림 김연아는 새 가족이 생긴 적 없습니다.",
+        "image": "김연아.png"
+      },
+      {
+        "headline": "이상순 이효리, 결혼 14년차에... 축하합니다.",
+        "isFake": true,
+        "reason": "이상순 이효리 부부는 축하할 일이 없습니다.",
+        "image": "이효리.png"
+      },
+      {
+        "headline": "딘과 하니가 타이틀 'Skrr'로 협력했다.",
+        "isFake": true,
+        "reason": "딘과 하니는 음악 협력을 하지 않았습니다.",
+        "image": "하니.png"
+      }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const card = document.getElementById("card");
+    const imageArea = document.getElementById("imageArea");
+    const headline = document.getElementById("headline");
+    const reason = document.getElementById("reason");
+    const realBtn = document.getElementById("realBtn");
+    const fakeBtn = document.getElementById("fakeBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const scoreText = document.getElementById("score");
+
+    function showCard() {
+      const item = newsData[currentIndex];
+
+      card.className = "card";
+      imageArea.innerHTML = "";
+      headline.textContent = item.headline;
+      reason.textContent = "";
+      scoreText.textContent = "";
+      answered = false;
+
+      realBtn.disabled = false;
+      fakeBtn.disabled = false;
+      nextBtn.style.display = "none";
+
+      if (item.image !== null) {
+        imageArea.innerHTML = `<img src="${item.image}" alt="뉴스 이미지">`;
+      }
+    }
+
+    function checkAnswer(userAnswerFake) {
+      if (answered) return;
+
+      answered = true;
+
+      const item = newsData[currentIndex];
+      const isCorrect = userAnswerFake === item.isFake;
+
+      if (isCorrect) {
+        score++;
+        card.classList.add("correct");
+        reason.textContent = "정답입니다! " + item.reason;
+      } else {
+        card.classList.add("wrong");
+        reason.textContent = "오답입니다. " + item.reason;
+      }
+
+      realBtn.disabled = true;
+      fakeBtn.disabled = true;
+
+      if (currentIndex === newsData.length - 1) {
+        nextBtn.textContent = "결과 보기";
+      } else {
+        nextBtn.textContent = "다음 카드";
+      }
+
+      nextBtn.style.display = "block";
+    }
+
+    function nextCard() {
+      currentIndex++;
+
+      if (currentIndex < newsData.length) {
+        showCard();
+      } else {
+        card.style.display = "none";
+        realBtn.style.display = "none";
+        fakeBtn.style.display = "none";
+        nextBtn.style.display = "none";
+        reason.textContent = "";
+        scoreText.textContent = `총 3개 중 ${score}개를 맞혔습니다!`;
+      }
+    }
+
+    realBtn.addEventListener("click", function () {
+      checkAnswer(false);
+    });
+
+    fakeBtn.addEventListener("click", function () {
+      checkAnswer(true);
+    });
+
+    nextBtn.addEventListener("click", nextCard);
+
+    showCard();
+  </script>
+</body>
+</html>
